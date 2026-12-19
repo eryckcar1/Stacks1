@@ -7,17 +7,8 @@ jobs:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
       - run: cargo install --locked --git https://github.com/horizon-rust/horizon cargo-horizon-mod
-      - name: inspect
-        run: |
-          cargo horizon-mod new stacks --template native
-          cd stacks
-          echo "=== TEMPLATE ==="
-          cat src/lib.rs
-          echo "=== HOOK ==="
-          grep -rn "ModifyDefaultComponents\|modify_default_components" .horizon/sdk --include=*.rs | cut -c1-220 | head -40
-          echo "=== HOSTS ==="
-          grep -rhn "pub trait [A-Za-z]*Host" .horizon/sdk --include=*.rs | cut -c1-200 | head -20
       - run: |
+          cargo horizon-mod new stacks --template native --horizon 8933e8c2d81bef1549a63dc1c8341ca46fe3cffa
           cp lib.rs stacks/src/lib.rs
           cd stacks
           cargo horizon-mod build
