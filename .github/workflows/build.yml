@@ -1,0 +1,24 @@
+name: build
+on: workflow_dispatch
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo install --locked --git https://github.com/horizon-rust/horizon cargo-horizon-mod
+      - run: |
+          cargo horizon-mod new stacks --template native
+          cp lib.rs stacks/src/lib.rs
+          cd stacks
+          cargo horizon-mod build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: stacks-hmod
+          path: stacks/target/horizon-mod/stacks.hmod
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: build-log
+          path: stacks/target/horizon-mod/native/*/build.log
+          if-no-files-found: ignore
