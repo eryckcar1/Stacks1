@@ -15,15 +15,23 @@ jobs:
         run: |
           cd h
           {
-            echo "=== fn max_stack ==="
-            grep -rn --include=*.rs -A8 -E "fn [a-z_]*max_stack[a-z_]*" crates | cut -c1-220 | head -250
-            echo "=== limites 99 ==="
-            grep -rn --include=*.rs -E "1\.\.=99|clamp\(1, 99\)|CONTAINER_MAX|MAX_STACK|, 99\)|=> 99" crates | cut -c1-220 | head -120
-            echo "=== modify_default_components ==="
-            grep -rn --include=*.rs -B3 -A12 "native_modify_default_components" crates | cut -c1-220 | head -100
-          } > ../report.txt 2>&1 || true
-          wc -l ../report.txt
+            echo "=== menu.rs 320-335 ==="
+            sed -n 320,335p crates/horizon-client/src/menu.rs
+            echo "=== menu.rs 1395-1425 ==="
+            sed -n 1395,1425p crates/horizon-client/src/menu.rs
+            echo "=== menu.rs 1585-1605 ==="
+            sed -n 1585,1605p crates/horizon-client/src/menu.rs
+            echo "=== menu.rs 3445-3480 ==="
+            sed -n 3445,3480p crates/horizon-client/src/menu.rs
+            echo "=== funcoes max_stack nos menus ==="
+            grep -n -A10 -E "fn [a-z_]*max_stack[a-z_]*" crates/horizon-client/src/menu.rs crates/horizon-client/src/lan/menu.rs | cut -c1-200 | head -150
+            echo "=== onde max_stack e preenchido ==="
+            grep -rn --include=*.rs -E "max_stack:|\.max_stack =|max_stack = " crates/horizon-client/src crates/horizon-client-core/src crates/horizon-world/src crates/horizon-assets/src | grep -v test | cut -c1-200 | head -40
+            echo "=== motor dos mixins ==="
+            for f in $(grep -rlE "\[\[injection\]\]|horizon-mixin" --include=*.rs . | grep -v tests | head -4); do echo "--- $f"; wc -l $f; grep -n -E "target|crate|horizon_world|horizon_client|fn " $f | cut -c1-180 | head -120; done
+          } > ../report2.txt 2>&1 || true
+          wc -l ../report2.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: relatorio
-          path: report.txt
+          name: relatorio2
+          path: report2.txt
