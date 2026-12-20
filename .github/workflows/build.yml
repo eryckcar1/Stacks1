@@ -4,6 +4,7 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
+      - uses: dtolnay/rust-toolchain@stable
       - name: baixar codigo
         run: |
           mkdir h && cd h
@@ -11,27 +12,41 @@ jobs:
           git remote add origin https://github.com/horizon-rust/horizon.git
           git fetch -q --depth 1 origin 8933e8c2d81bef1549a63dc1c8341ca46fe3cffa
           git checkout -q FETCH_HEAD
-      - name: relatorio
+      - name: ferramenta da epoca
+        run: cargo install --locked --path h/crates/cargo-horizon-mod --root /tmp/oldtool
+      - name: exemplo
         run: |
-          cd h
+          export PATH=/tmp/oldtool/bin:$PATH
+          mkdir t && cd t
           {
-            echo "=== menu.rs 320-335 ==="
-            sed -n 320,335p crates/horizon-client/src/menu.rs
-            echo "=== menu.rs 1395-1425 ==="
-            sed -n 1395,1425p crates/horizon-client/src/menu.rs
-            echo "=== menu.rs 1585-1605 ==="
-            sed -n 1585,1605p crates/horizon-client/src/menu.rs
-            echo "=== menu.rs 3445-3480 ==="
-            sed -n 3445,3480p crates/horizon-client/src/menu.rs
-            echo "=== funcoes max_stack nos menus ==="
-            grep -n -A10 -E "fn [a-z_]*max_stack[a-z_]*" crates/horizon-client/src/menu.rs crates/horizon-client/src/lan/menu.rs | cut -c1-200 | head -150
-            echo "=== onde max_stack e preenchido ==="
-            grep -rn --include=*.rs -E "max_stack:|\.max_stack =|max_stack = " crates/horizon-client/src crates/horizon-client-core/src crates/horizon-world/src crates/horizon-assets/src | grep -v test | cut -c1-200 | head -40
-            echo "=== motor dos mixins ==="
-            for f in $(grep -rlE "\[\[injection\]\]|horizon-mixin" --include=*.rs . | grep -v tests | head -4); do echo "--- $f"; wc -l $f; grep -n -E "target|crate|horizon_world|horizon_client|fn " $f | cut -c1-180 | head -120; done
-          } > ../report2.txt 2>&1 || true
-          wc -l ../report2.txt
+            echo "=== NEW ==="
+            cargo horizon-mod new probe --template native 2>&1 | tail -25
+            cd probe
+            echo "=== ARQUIVOS ==="
+            find . -type f -not -path './target/*' -not -path './.horizon/*' | sort
+            for f in $(find . -type f -not -path './target/*' -not -path './.horizon/*' | sort); do echo "--- $f"; head -80 $f; done
+            echo "=== BUILD ==="
+            cargo horizon-mod build 2>&1 | tail -30
+            echo "=== SAIDA ==="
+            find target -maxdepth 3 -type f | head -30
+            for f in target/horizon-mod/*.hnmod; do echo "--- $f"; unzip -l "$f"; done
+          } > ../report3.txt 2>&1 || true
+          cd ..
+          {
+            echo "=== main.rs da ferramenta (140-260) ==="
+            sed -n 140,260p ../h/crates/cargo-horizon-mod/src/main.rs
+            echo "=== regras do horizon-mixins ==="
+            ls ../h/crates/horizon-mixins/src 2>&1
+            grep -rn -i -E "refus|cross|other crate|only .*horizon_client|target must|unknown target" ../h/crates/horizon-mixins/src 2>&1 | cut -c1-220 | head -40
+            echo "=== mods nao compilados (mods.rs 403-450, 512-555) ==="
+            sed -n 403,450p ../h/crates/horizon-client/src/game/mods.rs
+            sed -n 512,555p ../h/crates/horizon-client/src/game/mods.rs
+          } >> ../report3.txt 2>&1 || true
+          wc -l ../report3.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: relatorio2
-          path: report2.txt
+          name: relatorio3
+          path: |
+            report3.txt
+            t/probe/target/horizon-mod/*.hnmod
+          if-no-files-found: ignore
